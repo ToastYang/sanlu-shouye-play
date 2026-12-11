@@ -36,8 +36,56 @@
 
   <link rel="stylesheet" type="text/css" href="style.02f4a.css"/>
 
-<style>html,body,canvas{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;background-color:#10241e}</style></head>
+<style>html,body,canvas{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;background-color:#10241e}</style><link rel="preload" as="script" href="cocos-js/cc.6db05.js">
+<link rel="preload" as="script" href="application.2cdd9.js">
+<link rel="preload" as="script" href="index.e6c8b.js">
+<link rel="preload" as="script" href="assets/main/index.56336.js">
+<link rel="preload" as="image" href="assets/resources/native/eb/eb5ad849-7424-4bb7-835d-7f6cf96c4873.66adc.webp">
+<link rel="preload" as="image" href="assets/resources/native/41/4162a703-a038-473d-a029-d6d6fdd7bab8.400ba.webp">
+<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="assets/play-art.44ff0f2bd8b6.bin">
+</head>
 <body>
+<style>
+#GameDiv{position:relative;z-index:1}
+#GameCanvas{background:transparent}
+#village-boot{position:fixed;inset:0;z-index:0;display:grid;place-content:center;text-align:center;
+  background:#10241e;color:#fff0ce;font:26px system-ui,sans-serif}
+#village-boot small{margin-top:12px;font-size:16px;color:#d5bc8b}
+</style>
+<div id="village-boot" role="status"><strong>村口有妖</strong><small>正在进入槐灯村…</small></div>
+<script>
+(() => {
+  const {title, pack, entries} = {"title":{"cast":"assets/resources/native/eb/eb5ad849-7424-4bb7-835d-7f6cf96c4873.66adc.webp","village":"assets/resources/native/41/4162a703-a038-473d-a029-d6d6fdd7bab8.400ba.webp"},"pack":"assets/play-art.44ff0f2bd8b6.bin","entries":{"attack-poses":[0,35656],"chests":[35656,22538],"emperor":[58194,47610],"equipment":[105804,62632],"exploration-world":[168436,258298],"frontier-backdrop":[426734,44072],"frontier-clearings":[470806,39770],"frontier-icons":[510576,56802],"frontier-seam":[567378,23186],"gear-page-0":[590564,61070],"gear-page-1":[651634,63624],"gear-page-10":[715258,63056],"gear-page-11":[778314,57520],"gear-page-2":[835834,64606],"gear-page-3":[900440,62022],"gear-page-4":[962462,61256],"gear-page-5":[1023718,63260],"gear-page-6":[1086978,61750],"gear-page-7":[1148728,61020],"gear-page-8":[1209748,59810],"gear-page-9":[1269558,66480],"hero-loadout":[1336038,40284],"hunt-npcs":[1376322,26044],"hunt-paper":[1402366,11462],"hunt-signs":[1413828,24200],"m6-spirit":[1438028,118246],"relic-equipment":[1556274,65278],"relic-heroes":[1621552,53162],"sets":[1674714,42086],"siege-foes":[1716800,28576],"spell-vfx-0":[1745376,158136],"spell-vfx-1":[1903512,136302],"spells-0":[2039814,107892],"spells-1":[2147706,112536],"trial-seals":[2260242,21938],"upgrades":[2282180,38506],"village-defense-v2":[2320686,89916],"village-npcs":[2410602,22392],"wild-spirits":[2432994,46858],"yaoguai-v6":[2479852,153986]}};
+  let download;
+  const remaining = new Set(Object.keys(entries));
+  function readImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = url;
+    });
+  }
+  window.villageWebImage = name => {
+    if (title[name]) return readImage(title[name]);
+    if (!entries[name]) return;
+    if (!download) {
+      download = fetch(pack).then(response => {
+        if (!response.ok) throw new Error('Art pack HTTP ' + response.status);
+        return response.blob();
+      });
+    }
+    return download.then(blob => {
+      const [offset, length] = entries[name];
+      const url = URL.createObjectURL(blob.slice(offset, offset + length, 'image/webp'));
+      remaining.delete(name);
+      if (!remaining.size) download = undefined;
+      return readImage(url).finally(() => URL.revokeObjectURL(url));
+    });
+  };
+})();
+</script>
+
   <div id="GameDiv" cc_exact_fit_screen="true">
       <div id="Cocos3dGameContainer">
         <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
@@ -54,10 +102,10 @@
 <script src="src/system.bundle.543e6.js" charset="utf-8"> </script>
 
 <!-- Import map -->
-<script src="src/import-map.c0707.json" type="systemjs-importmap" charset="utf-8"> </script>
+<script src="src/import-map.49f00.json" type="systemjs-importmap" charset="utf-8"> </script>
 
 <script>
-    System.import('./index.13809.js').catch(function(err) { console.error(err); })
+    System.import('./index.e6c8b.js').catch(function(err) { console.error(err); })
 </script>
 
 </body>
