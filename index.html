@@ -36,10 +36,11 @@
 
   <link rel="stylesheet" type="text/css" href="style.02f4a.css"/>
 
-<style>html,body,canvas{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;background-color:#10241e}</style><link rel="preload" as="script" href="cocos-js/cc.6db05.js">
-<link rel="preload" as="script" href="application.2cdd9.js">
-<link rel="preload" as="script" href="index.e6c8b.js">
-<link rel="preload" as="script" href="assets/main/index.56336.js">
+<style>html,body,canvas{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;background-color:#10241e}</style><link rel="preload" as="image" href="assets/resources/native/f8/f8c1a81e-8c21-4b80-94a6-312abd2e19d2.3a214.webp">
+<link rel="preload" as="script" href="cocos-js/cc.6db05.js">
+<link rel="preload" as="script" href="application.c4e92.js">
+<link rel="preload" as="script" href="index.e764d.js">
+<link rel="preload" as="script" href="assets/main/index.1b10e.js">
 <link rel="preload" as="image" href="assets/resources/native/eb/eb5ad849-7424-4bb7-835d-7f6cf96c4873.66adc.webp">
 <link rel="preload" as="image" href="assets/resources/native/41/4162a703-a038-473d-a029-d6d6fdd7bab8.400ba.webp">
 <link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="assets/play-art.44ff0f2bd8b6.bin">
@@ -48,39 +49,88 @@
 <style>
 #GameDiv{position:relative;z-index:1}
 #GameCanvas{background:transparent}
-#village-boot{position:fixed;inset:0;z-index:0;display:grid;place-content:center;text-align:center;
-  background:#10241e;color:#fff0ce;font:26px system-ui,sans-serif}
-#village-boot small{margin-top:12px;font-size:16px;color:#d5bc8b}
+#village-art{position:fixed;inset:0;z-index:2;pointer-events:none;background:#122522 url('assets/resources/native/f8/f8c1a81e-8c21-4b80-94a6-312abd2e19d2.3a214.webp') center center/cover no-repeat}
+#village-art[data-stage="boot"]{z-index:0}
+#village-art[data-stage="wait"],#village-art[data-stage="room"]{pointer-events:auto}
+#village-meter{position:fixed;z-index:3;pointer-events:none;bottom:max(8%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(80vw,380px);padding:16px 20px 17px;border-radius:10px;color:#ffeac1;background:#10241fed;font:16px/1.4 system-ui,sans-serif;text-align:left}
+#village-meter div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#village-meter output{font-variant-numeric:tabular-nums;color:#e4be74}
+#village-meter progress{display:block;width:100%;height:7px;margin-top:9px;accent-color:#edbc71}
+#village-meter[data-stage="art"]{bottom:max(1%,env(safe-area-inset-bottom));padding:6px 14px;font-size:13px}
+#village-meter[data-stage="art"] progress{height:4px;margin-top:3px}
+#village-art[hidden],#village-meter[hidden]{display:none}
 </style>
-<div id="village-boot" role="status"><strong>村口有妖</strong><small>正在进入槐灯村…</small></div>
+<div id="village-art" data-stage="boot" aria-hidden="true"></div>
+<section id="village-meter" data-stage="boot" aria-label="游戏加载">
+  <div><span id="village-stage">启动引擎</span><output></output></div>
+  <progress aria-labelledby="village-stage" max="100"></progress>
+</section>
 <script>
 (() => {
-  const {title, pack, entries} = {"title":{"cast":"assets/resources/native/eb/eb5ad849-7424-4bb7-835d-7f6cf96c4873.66adc.webp","village":"assets/resources/native/41/4162a703-a038-473d-a029-d6d6fdd7bab8.400ba.webp"},"pack":"assets/play-art.44ff0f2bd8b6.bin","entries":{"attack-poses":[0,35656],"chests":[35656,22538],"emperor":[58194,47610],"equipment":[105804,62632],"exploration-world":[168436,258298],"frontier-backdrop":[426734,44072],"frontier-clearings":[470806,39770],"frontier-icons":[510576,56802],"frontier-seam":[567378,23186],"gear-page-0":[590564,61070],"gear-page-1":[651634,63624],"gear-page-10":[715258,63056],"gear-page-11":[778314,57520],"gear-page-2":[835834,64606],"gear-page-3":[900440,62022],"gear-page-4":[962462,61256],"gear-page-5":[1023718,63260],"gear-page-6":[1086978,61750],"gear-page-7":[1148728,61020],"gear-page-8":[1209748,59810],"gear-page-9":[1269558,66480],"hero-loadout":[1336038,40284],"hunt-npcs":[1376322,26044],"hunt-paper":[1402366,11462],"hunt-signs":[1413828,24200],"m6-spirit":[1438028,118246],"relic-equipment":[1556274,65278],"relic-heroes":[1621552,53162],"sets":[1674714,42086],"siege-foes":[1716800,28576],"spell-vfx-0":[1745376,158136],"spell-vfx-1":[1903512,136302],"spells-0":[2039814,107892],"spells-1":[2147706,112536],"trial-seals":[2260242,21938],"upgrades":[2282180,38506],"village-defense-v2":[2320686,89916],"village-npcs":[2410602,22392],"wild-spirits":[2432994,46858],"yaoguai-v6":[2479852,153986]}};
+  const {title, pack, entries, maps, packBytes} = {"title":{"cast":"assets/resources/native/eb/eb5ad849-7424-4bb7-835d-7f6cf96c4873.66adc.webp","village":"assets/resources/native/41/4162a703-a038-473d-a029-d6d6fdd7bab8.400ba.webp"},"pack":"assets/play-art.44ff0f2bd8b6.bin","entries":{"attack-poses":[0,35656],"chests":[35656,22538],"emperor":[58194,47610],"equipment":[105804,62632],"exploration-world":[168436,258298],"frontier-backdrop":[426734,44072],"frontier-clearings":[470806,39770],"frontier-icons":[510576,56802],"frontier-seam":[567378,23186],"gear-page-0":[590564,61070],"gear-page-1":[651634,63624],"gear-page-10":[715258,63056],"gear-page-11":[778314,57520],"gear-page-2":[835834,64606],"gear-page-3":[900440,62022],"gear-page-4":[962462,61256],"gear-page-5":[1023718,63260],"gear-page-6":[1086978,61750],"gear-page-7":[1148728,61020],"gear-page-8":[1209748,59810],"gear-page-9":[1269558,66480],"hero-loadout":[1336038,40284],"hunt-npcs":[1376322,26044],"hunt-paper":[1402366,11462],"hunt-signs":[1413828,24200],"m6-spirit":[1438028,118246],"relic-equipment":[1556274,65278],"relic-heroes":[1621552,53162],"sets":[1674714,42086],"siege-foes":[1716800,28576],"spell-vfx-0":[1745376,158136],"spell-vfx-1":[1903512,136302],"spells-0":[2039814,107892],"spells-1":[2147706,112536],"trial-seals":[2260242,21938],"upgrades":[2282180,38506],"village-defense-v2":[2320686,89916],"village-npcs":[2410602,22392],"wild-spirits":[2432994,46858],"yaoguai-v6":[2479852,153986]},"maps":{"abyss":["assets/resources/native/9e/9e36c96c-2e09-445b-8c00-6f361f1d8893.225e9.webp",50202],"cavern":["assets/resources/native/7f/7fe12024-a7cd-457c-8257-65441c42c30c.5023e.webp",71346],"delta":["assets/resources/native/bd/bdf393ff-0d93-4b70-8e03-88d768e7af0a.56bf5.webp",124568],"grove":["assets/resources/native/a0/a015892c-effe-4663-936b-42647b3789f3.77a5a.webp",109502],"palace":["assets/resources/native/3c/3c95fe4b-ae9e-4069-aad8-14b144dcd191.afff9.webp",83302],"ruins":["assets/resources/native/17/17d7c221-2f37-4c7e-afb1-0439fae7ad9a.1ba6f.webp",111440],"shrine":["assets/resources/native/f8/f8ba0305-523d-433c-8a80-7d49f02a9a8e.e3f80.webp",120570]},"packBytes":2633838};
+  const art=document.getElementById('village-art'), meter=document.getElementById('village-meter');
+  const stage=document.getElementById('village-stage'), number=meter.querySelector('output'), bar=meter.querySelector('progress');
+  const fractions=new Map();
+  let state='boot', label='启动引擎', fraction, key;
+  function paint(){
+    let value=fraction, text=label;
+    const transferred=fractions.get(key);
+    if(transferred!==undefined && transferred<1){
+      value=transferred;
+      text=state==='room'?'下载地图':'下载战斗图集';
+    }
+    stage.textContent=text;
+    if(value===undefined){bar.removeAttribute('value');number.textContent='';}
+    else{bar.value=Math.floor(100*Math.max(0,Math.min(1,value)));number.textContent=bar.value+'%';}
+  }
+  window.villageLoadView=(mode,message,ratio,room)=>{
+    state=mode;label=message;fraction=ratio;
+    key=mode==='room'?room:(mode==='art'||mode==='wait')?'pack':undefined;
+    art.dataset.stage=meter.dataset.stage=mode;
+    art.hidden=mode==='art'||mode==='hide';meter.hidden=mode==='hide';paint();
+  };
+  function progress(id,value){fractions.set(id,value);if(key===id)paint();}
+  async function fetchBlob(url,bytes,id){
+    progress(id,0);
+    try{
+      const response=await fetch(url);
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      if(!response.body?.getReader)return await response.blob();
+      const reader=response.body.getReader(), chunks=[];
+      let received=0;
+      for(;;){
+        const chunk=await reader.read();
+        if(chunk.done)break;
+        chunks.push(chunk.value);received+=chunk.value.byteLength;
+        progress(id,Math.min(.999,received/bytes));
+      }
+      return new Blob(chunks);
+    }finally{fractions.delete(id);if(key===id)paint();}
+  }
   let download;
-  const remaining = new Set(Object.keys(entries));
-  function readImage(url) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Image load failed'));
-      img.src = url;
+  const remaining=new Set(Object.keys(entries));
+  function readImage(url){
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Image load failed'));img.src=url;
     });
   }
-  window.villageWebImage = name => {
-    if (title[name]) return readImage(title[name]);
-    if (!entries[name]) return;
-    if (!download) {
-      download = fetch(pack).then(response => {
-        if (!response.ok) throw new Error('Art pack HTTP ' + response.status);
-        return response.blob();
-      });
+  function decode(blob){
+    const url=URL.createObjectURL(blob);
+    return readImage(url).finally(()=>URL.revokeObjectURL(url));
+  }
+  window.villageWebImage=name=>{
+    if(title[name])return readImage(title[name]);
+    if(maps[name]){
+      const [url,bytes]=maps[name];
+      return fetchBlob(url,bytes,name).then(blob=>decode(blob.slice(0,blob.size,'image/webp')));
     }
-    return download.then(blob => {
-      const [offset, length] = entries[name];
-      const url = URL.createObjectURL(blob.slice(offset, offset + length, 'image/webp'));
-      remaining.delete(name);
-      if (!remaining.size) download = undefined;
-      return readImage(url).finally(() => URL.revokeObjectURL(url));
+    if(!entries[name])return;
+    if(!download)download=fetchBlob(pack,packBytes,'pack');
+    return download.then(blob=>{
+      const [offset,length]=entries[name];
+      remaining.delete(name);if(!remaining.size)download=undefined;
+      return decode(blob.slice(offset,offset+length,'image/webp'));
     });
   };
 })();
@@ -105,7 +155,7 @@
 <script src="src/import-map.49f00.json" type="systemjs-importmap" charset="utf-8"> </script>
 
 <script>
-    System.import('./index.e6c8b.js').catch(function(err) { console.error(err); })
+    System.import('./index.e764d.js').catch(function(err) { console.error(err); })
 </script>
 
 </body>
